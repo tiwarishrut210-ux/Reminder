@@ -2,184 +2,481 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6d5efc">
 <title>Our Reminders</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #f4f6fb; margin: 0; padding: 16px; color: #222; }
-  .card { background: #fff; max-width: 480px; margin: 0 auto; border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
-  h1 { font-size: 22px; margin: 0 0 14px; }
-  input { width: 100%; box-sizing: border-box; padding: 10px; margin: 6px 0; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; }
-  button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: #4f46e5; color: #fff; font-size: 16px; cursor: pointer; }
-  button.small { width: auto; padding: 6px 10px; font-size: 13px; background: #888; margin-left: 6px; }
-  ul { list-style: none; padding: 0; margin: 16px 0 0; }
-  li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; gap: 8px; }
-  li.done .text { text-decoration: line-through; color: #999; }
-  .text { font-size: 16px; }
-  .who { font-size: 13px; color: #4f46e5; font-weight: 600; }
-  .time { font-size: 13px; color: #666; }
-  .popup { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); background: #111; color: #fff; padding: 16px 20px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.3); display: none; max-width: 90%; white-space: pre-line; }
-  .popup button { margin-top: 10px; background: #fff; color: #111; }
-  .hint { font-size: 12px; color: #777; margin-top: 12px; }
-  .status { font-size: 13px; color: #b00; min-height: 16px; }
+  :root {
+    --accent: #6d5efc;
+    --accent-2: #a78bfa;
+    --bg: #f3f4fb;
+    --card: #ffffff;
+    --text: #1d1d2b;
+    --muted: #7a7a8c;
+    --line: #e6e6f0;
+    --danger: #e5484d;
+    --ok: #22a06b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hidden { display: none !important; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 16px; }
+  .card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 12px rgba(40, 40, 90, .07);
+  }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 0; }
+  h3 { font-size: 16px; margin: 0 0 10px; }
+  .muted { color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .small { font-size: 13px; }
+  .error { color: var(--danger); font-size: 14px; min-height: 18px; margin-top: 8px; }
+
+  input {
+    width: 100%;
+    height: 48px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 0 14px;
+    font-size: 16px;
+    background: #fbfbfe;
+    margin-bottom: 10px;
+    color: var(--text);
+  }
+  input:focus { outline: 2px solid var(--accent-2); border-color: transparent; }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+  }
+  .primary {
+    width: 100%;
+    height: 50px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .primary:active { transform: scale(.98); }
+  .ghost {
+    background: transparent;
+    color: var(--accent);
+    font-weight: 600;
+    padding: 8px 10px;
+  }
+  .ghost.wide { width: 100%; height: 46px; border: 1px dashed #c9c5f7; margin-top: 8px; }
+  .ghost.danger { color: var(--danger); }
+
+  /* Login screen */
+  #auth { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #auth .card { width: 100%; max-width: 400px; padding: 24px; }
+  .logo {
+    width: 56px; height: 56px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    margin-bottom: 14px;
+  }
+
+  /* Top bar */
+  header {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    padding: 22px 20px 56px;
+    border-radius: 0 0 28px 28px;
+  }
+  header .row { max-width: 480px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+  header .muted { color: rgba(255,255,255,.8); }
+  header .ghost { color: #fff; background: rgba(255,255,255,.18); border-radius: 10px; }
+  .lift { margin-top: -40px; }
+
+  .section-title {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    margin: 18px 4px 8px;
+    font-weight: 600;
+  }
+
+  /* Reminder rows */
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .item:last-child { border-bottom: none; }
+  .check {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 2px solid #c9c5f7;
+    background: #fff;
+    color: #fff;
+    flex-shrink: 0;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 0;
+  }
+  .check.on { background: var(--ok); border-color: var(--ok); }
+  .grow { flex: 1; min-width: 0; }
+  .text { font-size: 16px; word-wrap: break-word; }
+  .text.struck { text-decoration: line-through; color: #a0a0b0; }
+  .meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .empty { color: var(--muted); text-align: center; padding: 14px 0; font-size: 14px; }
+
+  /* Pop-up sheet */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(20, 20, 40, .45);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 10;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    background: #fff;
+    width: 100%;
+    max-width: 480px;
+    border-radius: 24px 24px 0 0;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+    animation: up .25s ease-out;
+  }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sheet .title { font-size: 13px; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .pop-item { font-size: 18px; font-weight: 600; margin: 8px 0; }
+  .sheet .row { display: flex; gap: 10px; margin-top: 16px; }
+  .sheet .row button { flex: 1; height: 48px; font-size: 15px; font-weight: 600; }
+  .btn-soft { background: #efeefe; color: var(--accent); }
+  .btn-main { background: var(--accent); color: #fff; }
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>Our Reminders</h1>
-  <input id="who" placeholder="For whom? (e.g. Mom)">
-  <input id="text" placeholder="What should be remembered?">
-  <input id="when" type="datetime-local">
-  <button id="add">Add reminder</button>
-  <button id="notify" class="small" style="width:auto; margin: 8px 0 0 0;">Allow phone notifications</button>
-  <div id="status" class="status"></div>
-  <ul id="list"></ul>
-  <p class="hint">Everyone who opens this link sees the same list. Keep the page open for pop-ups to appear.</p>
+
+<!-- Login / sign up -->
+<div id="auth">
+  <div class="card">
+    <div class="logo"></div>
+    <h1>Our Reminders</h1>
+    <p class="muted">Type your name and a 4-digit PIN. New here? Tap <b>Create account</b>.</p>
+    <div style="height:14px"></div>
+    <input id="name" placeholder="Your name" autocomplete="username">
+    <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="current-password">
+    <div id="authError" class="error"></div>
+    <button class="primary" id="loginBtn">Log in</button>
+    <button class="ghost wide" id="signupBtn">Create account</button>
+  </div>
 </div>
 
-<div id="popup" class="popup">
-  <div id="popupText"></div>
-  <button id="popupOk">Got it</button>
+<!-- Main app -->
+<div id="app" class="hidden">
+  <header>
+    <div class="row">
+      <div>
+        <div class="muted small">Welcome back</div>
+        <h2 id="hiName"></h2>
+      </div>
+      <button class="ghost" id="logoutBtn">Log out</button>
+    </div>
+  </header>
+
+  <div class="wrap lift">
+    <div class="card">
+      <h3>New reminder</h3>
+      <input id="forName" placeholder="For whom? (leave empty for yourself)">
+      <input id="text" placeholder="What should be remembered?">
+      <input id="when" type="datetime-local">
+      <button class="primary" id="addBtn">Add reminder</button>
+      <div id="formError" class="error"></div>
+      <p class="muted small" style="margin:6px 0 0">To remind someone else, they must sign up once first.</p>
+    </div>
+
+    <div class="section-title">Upcoming</div>
+    <div id="upcoming" class="card"></div>
+
+    <div class="section-title">Done</div>
+    <div id="done" class="card"></div>
+
+    <button class="ghost wide" id="notifyBtn">Turn on phone notifications</button>
+    <p class="muted small" style="text-align:center">Pop-ups appear while this page is open.</p>
+  </div>
+</div>
+
+<!-- Reminder pop-up -->
+<div id="popup" class="overlay">
+  <div class="sheet">
+    <div class="title">Reminder</div>
+    <div id="popupList"></div>
+    <div class="row">
+      <button class="btn-soft" id="popupOk">Later</button>
+      <button class="btn-main" id="popupDone">Mark done</button>
+    </div>
+  </div>
 </div>
 
 <script>
-  // Remember which reminders this browser has already popped up
-  let shown = new Set(JSON.parse(localStorage.getItem("shownIds") || "[]"));
+  const $ = id => document.getElementById(id);
+  let token = localStorage.getItem("token");
+  let myName = localStorage.getItem("name");
   let reminders = [];
+  let popupItems = [];
 
-  function fmt(iso) {
-    return new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  async function api(path, options = {}) {
+    const res = await fetch(path, {
+      method: options.method || "GET",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: options.body ? JSON.stringify(options.body) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && path !== "/api/login" && path !== "/api/signup") {
+      logout();
+      throw new Error("Please log in again.");
+    }
+    if (!res.ok) throw new Error(data.error || "Something went wrong.");
+    return data;
   }
 
-  function setStatus(msg) {
-    document.getElementById("status").textContent = msg;
+  // Account
+  async function auth(kind) {
+    $("authError").textContent = "";
+    try {
+      const data = await api("/api/" + kind, {
+        method: "POST",
+        body: { name: $("name").value, pin: $("pin").value }
+      });
+      token = data.token;
+      myName = data.name;
+      localStorage.setItem("token", token);
+      localStorage.setItem("name", myName);
+      showApp();
+    } catch (e) {
+      $("authError").textContent = e.message;
+    }
+  }
+
+  function showApp() {
+    $("auth").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("hiName").textContent = myName;
+    load();
+  }
+
+  function showAuth() {
+    $("app").classList.add("hidden");
+    $("auth").classList.remove("hidden");
+  }
+
+  function logout() {
+    token = null;
+    myName = null;
+    localStorage.removeItem("token");
+    localStorage.removeItem("name");
+    showAuth();
+  }
+
+  // Reminders
+  function fmt(iso) {
+    return new Date(iso).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  }
+
+  function whoLabel(r) {
+    const me = (myName || "").toLowerCase();
+    if (r.fromName.toLowerCase() === r.forName.toLowerCase()) return "For yourself";
+    if (r.fromName.toLowerCase() === me) return "For " + r.forName;
+    return "From " + r.fromName;
   }
 
   async function load() {
+    if (!token) return;
     try {
-      const res = await fetch("/api/reminders");
-      reminders = await res.json();
-      setStatus("");
+      reminders = await api("/api/reminders");
       render();
       checkDue();
     } catch (e) {
-      setStatus("Could not reach the server. Retrying...");
+      // keep the old list on screen if a refresh fails
     }
+  }
+
+  function makeItem(r) {
+    const row = document.createElement("div");
+    row.className = "item";
+
+    const check = document.createElement("button");
+    check.className = "check" + (r.done ? " on" : "");
+    check.textContent = r.done ? "✓" : "";
+    check.title = r.done ? "Mark as not done" : "Mark as done";
+    check.onclick = () => toggle(r);
+
+    const body = document.createElement("div");
+    body.className = "grow";
+    const text = document.createElement("div");
+    text.className = "text" + (r.done ? " struck" : "");
+    text.textContent = r.text;
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = whoLabel(r) + " · " + fmt(r.when);
+    body.append(text, meta);
+
+    row.append(check, body);
+
+    if (r.canDelete) {
+      const del = document.createElement("button");
+      del.className = "ghost danger small";
+      del.textContent = "Delete";
+      del.onclick = () => remove(r.id);
+      row.append(del);
+    }
+    return row;
+  }
+
+  function fill(container, list, emptyText) {
+    container.innerHTML = "";
+    if (!list.length) {
+      const e = document.createElement("div");
+      e.className = "empty";
+      e.textContent = emptyText;
+      container.appendChild(e);
+      return;
+    }
+    list.forEach(r => container.appendChild(makeItem(r)));
   }
 
   function render() {
-    const list = document.getElementById("list");
-    list.innerHTML = "";
-    reminders.sort((a, b) => new Date(a.when) - new Date(b.when));
-
-    reminders.forEach(r => {
-      const li = document.createElement("li");
-      if (r.done) li.classList.add("done");
-
-      const left = document.createElement("div");
-      if (r.who) {
-        const w = document.createElement("div");
-        w.className = "who";
-        w.textContent = "For " + r.who;
-        left.appendChild(w);
-      }
-      const t = document.createElement("div");
-      t.className = "text";
-      t.textContent = r.text;
-      const tm = document.createElement("div");
-      tm.className = "time";
-      tm.textContent = fmt(r.when);
-      left.appendChild(t);
-      left.appendChild(tm);
-
-      const actions = document.createElement("div");
-      const doneBtn = document.createElement("button");
-      doneBtn.className = "small";
-      doneBtn.textContent = r.done ? "Undo" : "Done";
-      doneBtn.onclick = () => changeReminder(r.id, { done: !r.done });
-
-      const delBtn = document.createElement("button");
-      delBtn.className = "small";
-      delBtn.textContent = "Delete";
-      delBtn.onclick = () => deleteReminder(r.id);
-
-      actions.appendChild(doneBtn);
-      actions.appendChild(delBtn);
-      li.appendChild(left);
-      li.appendChild(actions);
-      list.appendChild(li);
-    });
+    const upcoming = reminders
+      .filter(r => !r.done)
+      .sort((a, b) => new Date(a.when) - new Date(b.when));
+    const done = reminders
+      .filter(r => r.done)
+      .sort((a, b) => new Date(b.when) - new Date(a.when));
+    fill($("upcoming"), upcoming, "Nothing coming up. Add one above.");
+    fill($("done"), done, "Finished reminders show here.");
   }
 
-  async function changeReminder(id, data) {
-    await fetch("/api/reminders/" + id, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data)
-    });
-    load();
+  async function toggle(r) {
+    try {
+      await api("/api/reminders/" + r.id, { method: "PUT", body: { done: !r.done } });
+      load();
+    } catch (e) {
+      alert(e.message);
+    }
   }
 
-  async function deleteReminder(id) {
-    await fetch("/api/reminders/" + id, { method: "DELETE" });
-    load();
+  async function remove(id) {
+    if (!confirm("Delete this reminder?")) return;
+    try {
+      await api("/api/reminders/" + id, { method: "DELETE" });
+      load();
+    } catch (e) {
+      alert(e.message);
+    }
   }
 
-  document.getElementById("add").onclick = async () => {
-    const who = document.getElementById("who").value.trim();
-    const text = document.getElementById("text").value.trim();
-    const when = document.getElementById("when").value;
+  $("addBtn").onclick = async () => {
+    $("formError").textContent = "";
+    const text = $("text").value.trim();
+    const when = $("when").value;
     if (!text || !when) {
-      alert("Please type a reminder and pick a time.");
+      $("formError").textContent = "Type a reminder and pick a time.";
       return;
     }
-    const res = await fetch("/api/reminders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ who, text, when: new Date(when).toISOString() })
+    try {
+      await api("/api/reminders", {
+        method: "POST",
+        body: {
+          text,
+          forName: $("forName").value.trim(),
+          when: new Date(when).toISOString()
+        }
+      });
+      $("text").value = "";
+      $("when").value = "";
+      $("forName").value = "";
+      load();
+    } catch (e) {
+      $("formError").textContent = e.message;
+    }
+  };
+
+  // Pop-ups
+  function shownKey() {
+    return "shown:" + (myName || "").toLowerCase();
+  }
+
+  function checkDue() {
+    if (!myName) return;
+    const shown = new Set(JSON.parse(localStorage.getItem(shownKey()) || "[]"));
+    const due = reminders.filter(r => !r.done && !shown.has(r.id) && new Date(r.when).getTime() <= Date.now());
+    if (!due.length) return;
+    due.forEach(r => shown.add(r.id));
+    localStorage.setItem(shownKey(), JSON.stringify([...shown]));
+    showPopup(due);
+  }
+
+  function showPopup(list) {
+    popupItems = list;
+    const box = $("popupList");
+    box.innerHTML = "";
+    list.forEach(r => {
+      const d = document.createElement("div");
+      d.className = "pop-item";
+      d.textContent = r.text;
+      const m = document.createElement("div");
+      m.className = "muted small";
+      m.textContent = whoLabel(r);
+      box.append(d, m);
     });
-    if (!res.ok) {
-      alert("Could not save the reminder.");
-      return;
+    $("popup").classList.add("open");
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("Reminder", { body: list.map(r => r.text).join("\n") });
     }
-    document.getElementById("who").value = "";
-    document.getElementById("text").value = "";
-    document.getElementById("when").value = "";
+  }
+
+  $("popupOk").onclick = () => $("popup").classList.remove("open");
+
+  $("popupDone").onclick = async () => {
+    try {
+      for (const r of popupItems) {
+        await api("/api/reminders/" + r.id, { method: "PUT", body: { done: true } });
+      }
+    } catch (e) {
+      // ignore and just close
+    }
+    $("popup").classList.remove("open");
     load();
   };
 
-  document.getElementById("notify").onclick = async () => {
+  $("notifyBtn").onclick = async () => {
     if (!("Notification" in window)) {
-      alert("Notifications are not supported here.");
+      alert("Notifications are not supported in this browser.");
       return;
     }
     const result = await Notification.requestPermission();
     alert(result === "granted" ? "Notifications are on." : "Notifications were not allowed.");
   };
 
-  function showPopup(lines) {
-    document.getElementById("popupText").textContent = lines.map(l => "Reminder: " + l).join("\n");
-    document.getElementById("popup").style.display = "block";
-    if ("Notification" in window && Notification.permission === "granted") {
-      new Notification("Reminder", { body: lines.join("\n") });
-    }
-  }
+  // Login screen buttons
+  $("loginBtn").onclick = () => auth("login");
+  $("signupBtn").onclick = () => auth("signup");
+  $("pin").addEventListener("keydown", e => { if (e.key === "Enter") auth("login"); });
+  $("logoutBtn").onclick = logout;
 
-  document.getElementById("popupOk").onclick = () => {
-    document.getElementById("popup").style.display = "none";
-  };
-
-  function checkDue() {
-    const now = Date.now();
-    const due = reminders.filter(r => !r.done && !shown.has(r.id) && new Date(r.when).getTime() <= now);
-    if (due.length === 0) return;
-    due.forEach(r => shown.add(r.id));
-    localStorage.setItem("shownIds", JSON.stringify([...shown]));
-    showPopup(due.map(r => (r.who ? r.who + ": " : "") + r.text));
-  }
-
-  // Refresh the list every 30 seconds, so reminders added by others appear here
+  // Start
+  if (token && myName) showApp(); else showAuth();
   setInterval(load, 30000);
-  load();
+  setInterval(checkDue, 15000);
 </script>
 </body>
 </html>
