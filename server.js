@@ -2,30 +2,45 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { Pool } = require('pg');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const USERS_FILE = path.join(__dirname, 'users.json');
-const REMINDERS_FILE = path.join(__dirname, 'reminders.json');
 
-function loadFile(file, fallback) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (e) {
-    return fallback;
-  }
+if (!process.env.DATABASE_URL) {
+  console.error('DATABASE_URL is not set. Add it in Render under Environment.');
 }
 
-let users = loadFile(USERS_FILE, {});        // key: lowercase name -> { name, salt, hash }
-let reminders = loadFile(REMINDERS_FILE, []); // { id, text, owner, forUser, when, done }
-const sessions = new Map();                   // login token -> user key
+// Supabase needs SSL. The connection string comes from Render's environment settings.
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false }
+});
 
-function saveUsers() {
-  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
-}
-function saveReminders() {
-  fs.writeFileSync(REMINDERS_FILE, JSON.stringify(reminders, null, 2));
-}
+const SCHEMA = `
+  create table if not exists app_users (
+    key text primary key,
+    name text not null,
+    salt text not null,
+    hash text not null
+  );
+  create table if not exists app_reminders (
+    id text primary key,
+    text text not null,
+    owner text not null references app_users(key),
+    for_user text not null references app_users(key),
+    when_at timestamptz not null,
+    repeat_mode text not null default 'none',
+    until_at timestamptz,
+    done boolean not null default false
+  );
+`;
+
+pool.query(SCHEMA)
+  .then(() => console.log('Database ready'))
+  .catch(e => console.error('Database setup failed:', e.message));
+
+const sessions = new Map(); // login token -> user key
 
 function hashPin(pin, salt) {
   return crypto.scryptSync(pin, salt, 32).toString('hex');
@@ -33,6 +48,10 @@ function hashPin(pin, salt) {
 
 function newToken() {
   return crypto.randomBytes(24).toString('hex');
+}
+
+function newId() {
+  return Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
 }
 
 function sendJson(res, status, data) {
@@ -66,25 +85,26 @@ function currentUser(req) {
   return sessions.get(auth.replace('Bearer ', '')) || null;
 }
 
-function displayName(key) {
-  return users[key] ? users[key].name : key;
+async function findUser(key) {
+  const { rows } = await pool.query(
+    'select key, name, salt, hash from app_users where key = $1',
+    [key]
+  );
+  return rows[0] || null;
 }
 
-// Only reminders you made, or that were made for you
-function visibleReminders(me) {
-  return reminders
-    .filter(r => r.owner === me || r.forUser === me)
-    .map(r => ({
-      id: r.id,
-      text: r.text,
-      when: r.when,
-      done: r.done,
-      fromName: displayName(r.owner),
-      forName: displayName(r.forUser),
-      canDelete: r.owner === me,
-      repeat: r.repeat || 'none',
-      until: r.until || null
-    }));
+function toApi(r, me) {
+  return {
+    id: r.id,
+    text: r.text,
+    when: new Date(r.when_at).toISOString(),
+    done: r.done,
+    fromName: r.from_name,
+    forName: r.for_name,
+    canDelete: r.owner === me,
+    repeat: r.repeat_mode,
+    until: r.until_at ? new Date(r.until_at).toISOString() : null
+  };
 }
 
 const MIME = {
@@ -98,26 +118,6 @@ http.createServer(async (req, res) => {
   const p = url.pathname;
 
   try {
-    // Create account
-    if (p === '/api/signup' && req.method === 'POST') {
-      const body = await readBody(req);
-      const cleanName = String(body.name || '').trim().slice(0, 30);
-      const key = cleanName.toLowerCase();
-      const pin = String(body.pin || '');
-
-      if (!cleanName) return sendJson(res, 400, { error: 'Please type your name.' });
-      if (!/^\d{4}$/.test(pin)) return sendJson(res, 400, { error: 'PIN must be exactly 4 digits.' });
-      if (users[key]) return sendJson(res, 409, { error: 'That name is taken. Try logging in.' });
-
-      const salt = crypto.randomBytes(16).toString('hex');
-      users[key] = { name: cleanName, salt, hash: hashPin(pin, salt) };
-      saveUsers();
-
-      const token = newToken();
-      sessions.set(token, key);
-      return sendJson(res, 201, { token, name: cleanName });
-    }
-
     // One button: creates the account if the name is new, otherwise checks the PIN
     if (p === '/api/enter' && req.method === 'POST') {
       const body = await readBody(req);
@@ -128,37 +128,23 @@ http.createServer(async (req, res) => {
       if (!cleanName) return sendJson(res, 400, { error: 'Type your name first.' });
       if (!/^\d{4}$/.test(pin)) return sendJson(res, 400, { error: 'PIN must be exactly 4 digits.' });
 
+      let user = await findUser(key);
       let created = false;
-      let u = users[key];
-      if (!u) {
+      if (!user) {
         const salt = crypto.randomBytes(16).toString('hex');
-        u = { name: cleanName, salt, hash: hashPin(pin, salt) };
-        users[key] = u;
-        saveUsers();
+        await pool.query(
+          'insert into app_users (key, name, salt, hash) values ($1, $2, $3, $4)',
+          [key, cleanName, salt, hashPin(pin, salt)]
+        );
+        user = { key, name: cleanName };
         created = true;
-      } else if (hashPin(pin, u.salt) !== u.hash) {
+      } else if (hashPin(pin, user.salt) !== user.hash) {
         return sendJson(res, 401, { error: 'Wrong PIN for this name.' });
       }
 
       const token = newToken();
       sessions.set(token, key);
-      return sendJson(res, 200, { token, name: u.name, created });
-    }
-
-    // Log in
-    if (p === '/api/login' && req.method === 'POST') {
-      const body = await readBody(req);
-      const key = String(body.name || '').trim().toLowerCase();
-      const pin = String(body.pin || '');
-      const u = users[key];
-
-      if (!u || hashPin(pin, u.salt) !== u.hash) {
-        return sendJson(res, 401, { error: 'Wrong name or PIN.' });
-      }
-
-      const token = newToken();
-      sessions.set(token, key);
-      return sendJson(res, 200, { token, name: u.name });
+      return sendJson(res, 200, { token, name: user.name, created });
     }
 
     // Everything below needs a logged-in user
@@ -167,7 +153,17 @@ http.createServer(async (req, res) => {
       if (!me) return sendJson(res, 401, { error: 'Please log in.' });
 
       if (p === '/api/reminders' && req.method === 'GET') {
-        return sendJson(res, 200, visibleReminders(me));
+        const { rows } = await pool.query(
+          `select r.id, r.text, r.when_at, r.done, r.repeat_mode, r.until_at, r.owner,
+                  ou.name as from_name, fu.name as for_name
+           from app_reminders r
+           join app_users ou on ou.key = r.owner
+           join app_users fu on fu.key = r.for_user
+           where r.owner = $1 or r.for_user = $1
+           order by r.when_at`,
+          [me]
+        );
+        return sendJson(res, 200, rows.map(r => toApi(r, me)));
       }
 
       if (p === '/api/reminders' && req.method === 'POST') {
@@ -180,7 +176,7 @@ http.createServer(async (req, res) => {
         if (!text || isNaN(when)) {
           return sendJson(res, 400, { error: 'Please type a reminder and a valid time.' });
         }
-        if (!users[forKey]) {
+        if (!(await findUser(forKey))) {
           return sendJson(res, 400, { error: `No one named "${forName}" has signed up yet.` });
         }
 
@@ -193,43 +189,38 @@ http.createServer(async (req, res) => {
           until = u.toISOString();
         }
 
-        reminders.push({
-          id: Date.now().toString(36) + crypto.randomBytes(3).toString('hex'),
-          text,
-          owner: me,
-          forUser: forKey,
-          when: when.toISOString(),
-          repeat,
-          until,
-          done: false
-        });
-        saveReminders();
+        await pool.query(
+          `insert into app_reminders (id, text, owner, for_user, when_at, repeat_mode, until_at, done)
+           values ($1, $2, $3, $4, $5, $6, $7, false)`,
+          [newId(), text, me, forKey, when.toISOString(), repeat, until]
+        );
         return sendJson(res, 201, { ok: true });
       }
 
       const match = p.match(/^\/api\/reminders\/([^/]+)$/);
       if (match) {
-        const r = reminders.find(x => x.id === match[1]);
-        if (!r || (r.owner !== me && r.forUser !== me)) {
+        const id = match[1];
+        const { rows } = await pool.query('select * from app_reminders where id = $1', [id]);
+        const r = rows[0];
+        if (!r || (r.owner !== me && r.for_user !== me)) {
           return sendJson(res, 404, { error: 'Reminder not found.' });
         }
 
         // Owner or the person it was made for can mark it done
         if (req.method === 'PUT') {
           const body = await readBody(req);
-          if (body.next && r.repeat && r.repeat !== 'none') {
-            const step = r.repeat === 'daily' ? 86400000 : 604800000;
-            let next = new Date(r.when).getTime();
+          if (body.next && r.repeat_mode !== 'none') {
+            const step = r.repeat_mode === 'daily' ? 86400000 : 604800000;
+            let next = new Date(r.when_at).getTime();
             do { next += step; } while (next <= Date.now());
-            if (r.until && next > new Date(r.until).getTime()) {
-              r.done = true;
+            if (r.until_at && next > new Date(r.until_at).getTime()) {
+              await pool.query('update app_reminders set done = true where id = $1', [id]);
             } else {
-              r.when = new Date(next).toISOString();
+              await pool.query('update app_reminders set when_at = $1 where id = $2', [new Date(next).toISOString(), id]);
             }
           } else {
-            r.done = !!body.done;
+            await pool.query('update app_reminders set done = $1 where id = $2', [!!body.done, id]);
           }
-          saveReminders();
           return sendJson(res, 200, { ok: true });
         }
 
@@ -238,8 +229,7 @@ http.createServer(async (req, res) => {
           if (r.owner !== me) {
             return sendJson(res, 403, { error: 'Only the person who made it can delete it.' });
           }
-          reminders = reminders.filter(x => x !== r);
-          saveReminders();
+          await pool.query('delete from app_reminders where id = $1', [id]);
           return sendJson(res, 200, { ok: true });
         }
       }
@@ -264,7 +254,8 @@ http.createServer(async (req, res) => {
       res.end(data);
     });
   } catch (e) {
-    sendJson(res, 400, { error: e.message });
+    console.error(e);
+    sendJson(res, 500, { error: 'Something went wrong on the server. Please try again.' });
   }
 }).listen(PORT, () => {
   console.log('Server running on port ' + PORT);
