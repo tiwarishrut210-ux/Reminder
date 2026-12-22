@@ -81,7 +81,9 @@ function visibleReminders(me) {
       done: r.done,
       fromName: displayName(r.owner),
       forName: displayName(r.forUser),
-      canDelete: r.owner === me
+      canDelete: r.owner === me,
+      repeat: r.repeat || 'none',
+      until: r.until || null
     }));
 }
 
@@ -182,12 +184,23 @@ http.createServer(async (req, res) => {
           return sendJson(res, 400, { error: `No one named "${forName}" has signed up yet.` });
         }
 
+        const repeat = ['daily', 'weekly'].includes(body.repeat) ? body.repeat : 'none';
+        let until = null;
+        if (repeat !== 'none' && body.until) {
+          const u = new Date(body.until);
+          if (isNaN(u)) return sendJson(res, 400, { error: 'End date is not valid.' });
+          if (u < when) return sendJson(res, 400, { error: 'End date must be after the first reminder.' });
+          until = u.toISOString();
+        }
+
         reminders.push({
           id: Date.now().toString(36) + crypto.randomBytes(3).toString('hex'),
           text,
           owner: me,
           forUser: forKey,
           when: when.toISOString(),
+          repeat,
+          until,
           done: false
         });
         saveReminders();
@@ -204,7 +217,18 @@ http.createServer(async (req, res) => {
         // Owner or the person it was made for can mark it done
         if (req.method === 'PUT') {
           const body = await readBody(req);
-          r.done = !!body.done;
+          if (body.next && r.repeat && r.repeat !== 'none') {
+            const step = r.repeat === 'daily' ? 86400000 : 604800000;
+            let next = new Date(r.when).getTime();
+            do { next += step; } while (next <= Date.now());
+            if (r.until && next > new Date(r.until).getTime()) {
+              r.done = true;
+            } else {
+              r.when = new Date(next).toISOString();
+            }
+          } else {
+            r.done = !!body.done;
+          }
           saveReminders();
           return sendJson(res, 200, { ok: true });
         }

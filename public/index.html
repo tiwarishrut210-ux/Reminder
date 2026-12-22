@@ -245,6 +245,19 @@
 
   .footer-note { text-align: center; margin: 18px 0 0; }
 
+  .label { font-size: 13px; font-weight: 700; color: var(--muted); margin: 8px 4px 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .chip {
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    color: var(--violet);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .chip.on { background: var(--violet); color: #fff; border-color: var(--violet); }
+
   /* ---------- Toast ---------- */
   .toast {
     position: fixed;
@@ -354,6 +367,22 @@
       <input id="forName" class="hidden" placeholder="Their name, e.g. Mom">
       <input id="text" placeholder="What should be remembered?">
       <input id="when" type="datetime-local">
+      <div class="label">Repeat</div>
+      <div class="seg" id="repeatSeg">
+        <button class="on" data-rep="none">Once</button>
+        <button data-rep="daily">Daily</button>
+        <button data-rep="weekly">Weekly</button>
+      </div>
+      <div id="untilBox" class="hidden">
+        <div class="label">Until</div>
+        <div class="chips" id="untilChips">
+          <button class="chip" data-days="0">Today</button>
+          <button class="chip" data-days="15">15 days</button>
+          <button class="chip" data-days="30">1 month</button>
+          <button class="chip on" data-days="-1">No end</button>
+        </div>
+        <input id="until" type="date">
+      </div>
       <button class="btn" id="addBtn">Add reminder</button>
       <div id="formError" class="error"></div>
       <p class="muted small" style="margin:4px 0 0">Someone else must sign up once before you can remind them.</p>
@@ -394,6 +423,12 @@
   let reminders = [];
   let popupItems = [];
   let mode = "me";
+  let repeat = "none";
+
+  function dateInput(d) {
+    const pad = n => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
 
   function toast(msg) {
     const t = $("toast");
@@ -511,6 +546,14 @@
     t.className = "tag time";
     t.textContent = fmt(r.when);
     meta.append(w, t);
+    if (r.repeat && r.repeat !== "none") {
+      const rp = document.createElement("span");
+      rp.className = "tag";
+      let label = r.repeat === "daily" ? "Daily" : "Weekly";
+      if (r.until) label += " · until " + new Date(r.until).toLocaleDateString([], { day: "numeric", month: "short" });
+      rp.textContent = label;
+      meta.append(rp);
+    }
     body.append(text, meta);
 
     row.append(check, body);
@@ -552,7 +595,8 @@
 
   async function toggle(r) {
     try {
-      await api("/api/reminders/" + r.id, { method: "PUT", body: { done: !r.done } });
+      const body = r.repeat && r.repeat !== "none" && !r.done ? { next: true } : { done: !r.done };
+      await api("/api/reminders/" + r.id, { method: "PUT", body });
       load();
     } catch (e) {
       toast(e.message);
@@ -579,6 +623,29 @@
     };
   });
 
+  // Repeat choice and end date
+  document.querySelectorAll("#repeatSeg button").forEach(btn => {
+    btn.onclick = () => {
+      repeat = btn.dataset.rep;
+      document.querySelectorAll("#repeatSeg button").forEach(b => b.classList.toggle("on", b === btn));
+      $("untilBox").classList.toggle("hidden", repeat === "none");
+    };
+  });
+
+  document.querySelectorAll("#untilChips .chip").forEach(chip => {
+    chip.onclick = () => {
+      const days = Number(chip.dataset.days);
+      document.querySelectorAll("#untilChips .chip").forEach(c => c.classList.toggle("on", c === chip));
+      if (days < 0) {
+        $("until").value = "";
+      } else {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        $("until").value = dateInput(d);
+      }
+    };
+  });
+
   $("addBtn").onclick = async () => {
     $("formError").textContent = "";
     const text = $("text").value.trim();
@@ -589,7 +656,13 @@
     try {
       await api("/api/reminders", {
         method: "POST",
-        body: { text, forName, when: new Date(when).toISOString() }
+        body: {
+          text,
+          forName,
+          when: new Date(when).toISOString(),
+          repeat,
+          until: repeat !== "none" && $("until").value ? new Date($("until").value + "T23:59:59").toISOString() : null
+        }
       });
       $("text").value = "";
       $("when").value = "";
@@ -609,9 +682,9 @@
   function checkDue() {
     if (!myName) return;
     const shown = new Set(JSON.parse(localStorage.getItem(shownKey()) || "[]"));
-    const due = reminders.filter(r => !r.done && !shown.has(r.id) && new Date(r.when).getTime() <= Date.now());
+    const due = reminders.filter(r => !r.done && !shown.has(r.id + "|" + r.when) && new Date(r.when).getTime() <= Date.now());
     if (!due.length) return;
-    due.forEach(r => shown.add(r.id));
+    due.forEach(r => shown.add(r.id + "|" + r.when));
     localStorage.setItem(shownKey(), JSON.stringify([...shown]));
     showPopup(due);
   }
@@ -640,7 +713,7 @@
   $("popupDone").onclick = async () => {
     try {
       for (const r of popupItems) {
-        await api("/api/reminders/" + r.id, { method: "PUT", body: { done: true } });
+        await api("/api/reminders/" + r.id, { method: "PUT", body: r.repeat && r.repeat !== "none" ? { next: true } : { done: true } });
       }
     } catch (e) {
       // ignore and just close
