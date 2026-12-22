@@ -116,6 +116,33 @@ http.createServer(async (req, res) => {
       return sendJson(res, 201, { token, name: cleanName });
     }
 
+    // One button: creates the account if the name is new, otherwise checks the PIN
+    if (p === '/api/enter' && req.method === 'POST') {
+      const body = await readBody(req);
+      const cleanName = String(body.name || '').trim().slice(0, 30);
+      const key = cleanName.toLowerCase();
+      const pin = String(body.pin || '').trim();
+
+      if (!cleanName) return sendJson(res, 400, { error: 'Type your name first.' });
+      if (!/^\d{4}$/.test(pin)) return sendJson(res, 400, { error: 'PIN must be exactly 4 digits.' });
+
+      let created = false;
+      let u = users[key];
+      if (!u) {
+        const salt = crypto.randomBytes(16).toString('hex');
+        u = { name: cleanName, salt, hash: hashPin(pin, salt) };
+        users[key] = u;
+        saveUsers();
+        created = true;
+      } else if (hashPin(pin, u.salt) !== u.hash) {
+        return sendJson(res, 401, { error: 'Wrong PIN for this name.' });
+      }
+
+      const token = newToken();
+      sessions.set(token, key);
+      return sendJson(res, 200, { token, name: u.name, created });
+    }
+
     // Log in
     if (p === '/api/login' && req.method === 'POST') {
       const body = await readBody(req);

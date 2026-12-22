@@ -3,144 +3,272 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#6d5efc">
+<meta name="theme-color" content="#7c5cff">
 <title>Our Reminders</title>
 <style>
   :root {
-    --accent: #6d5efc;
-    --accent-2: #a78bfa;
-    --bg: #f3f4fb;
-    --card: #ffffff;
-    --text: #1d1d2b;
-    --muted: #7a7a8c;
-    --line: #e6e6f0;
-    --danger: #e5484d;
-    --ok: #22a06b;
+    --ink: #1b1638;
+    --muted: #6f6a8e;
+    --violet: #7c5cff;
+    --pink: #ff6fb1;
+    --amber: #ffb547;
+    --mint: #2ec4a0;
+    --glass: rgba(255, 255, 255, .72);
+    --line: rgba(124, 92, 255, .14);
+    --danger: #e0457b;
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
     margin: 0;
-    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    color: var(--ink);
+    background: #f6f4ff;
     min-height: 100vh;
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
-  .hidden { display: none !important; }
-  .wrap { max-width: 480px; margin: 0 auto; padding: 16px; }
-  .card {
-    background: var(--card);
-    border-radius: 18px;
-    padding: 16px;
-    margin-bottom: 14px;
-    box-shadow: 0 2px 12px rgba(40, 40, 90, .07);
+  /* Soft colourful background blobs */
+  body::before, body::after {
+    content: "";
+    position: fixed;
+    width: 420px; height: 420px;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: .55;
+    z-index: -1;
+    pointer-events: none;
   }
-  h1 { font-size: 26px; margin: 0 0 6px; }
-  h2 { font-size: 20px; margin: 0; }
-  h3 { font-size: 16px; margin: 0 0 10px; }
-  .muted { color: var(--muted); font-size: 14px; line-height: 1.4; }
+  body::before { background: #c4b5fd; top: -140px; left: -120px; }
+  body::after  { background: #fbcfe8; bottom: -160px; right: -120px; }
+
+  .hidden { display: none !important; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 18px 16px 40px; }
+
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 24px;
+    box-shadow: 0 10px 40px rgba(60, 40, 140, .10);
+  }
+
+  h1 { font-size: 30px; margin: 0; letter-spacing: -.02em; }
+  h2 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+  h3 { font-size: 15px; margin: 0 0 12px; }
+  .muted { color: var(--muted); font-size: 14px; line-height: 1.5; }
   .small { font-size: 13px; }
-  .error { color: var(--danger); font-size: 14px; min-height: 18px; margin-top: 8px; }
+  .error { color: var(--danger); font-size: 14px; min-height: 20px; margin-top: 10px; font-weight: 500; }
 
   input {
     width: 100%;
-    height: 48px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 0 14px;
+    height: 52px;
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    padding: 0 16px;
     font-size: 16px;
-    background: #fbfbfe;
+    background: #fff;
+    color: var(--ink);
     margin-bottom: 10px;
-    color: var(--text);
+    transition: border-color .2s, box-shadow .2s;
   }
-  input:focus { outline: 2px solid var(--accent-2); border-color: transparent; }
+  input::placeholder { color: #a7a2c4; }
+  input:focus { outline: none; border-color: var(--violet); box-shadow: 0 0 0 4px rgba(124, 92, 255, .15); }
 
-  button {
-    font: inherit;
-    cursor: pointer;
-    border: none;
-    border-radius: 12px;
-  }
-  .primary {
+  button { font: inherit; cursor: pointer; border: none; }
+  .btn {
     width: 100%;
-    height: 50px;
-    background: var(--accent);
+    height: 54px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--violet), var(--pink));
     color: #fff;
-    font-size: 16px;
-    font-weight: 600;
-    margin-top: 4px;
+    font-size: 17px;
+    font-weight: 700;
+    box-shadow: 0 10px 24px rgba(124, 92, 255, .30);
+    transition: transform .15s, box-shadow .2s;
   }
-  .primary:active { transform: scale(.98); }
-  .ghost {
-    background: transparent;
-    color: var(--accent);
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .6; }
+  .link {
+    background: none;
+    color: var(--violet);
     font-weight: 600;
     padding: 8px 10px;
+    border-radius: 12px;
   }
-  .ghost.wide { width: 100%; height: 46px; border: 1px dashed #c9c5f7; margin-top: 8px; }
-  .ghost.danger { color: var(--danger); }
+  .link:active { background: rgba(124, 92, 255, .08); }
+  .link.danger { color: var(--danger); }
 
-  /* Login screen */
-  #auth { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-  #auth .card { width: 100%; max-width: 400px; padding: 24px; }
-  .logo {
-    width: 56px; height: 56px; border-radius: 16px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    margin-bottom: 14px;
-  }
-
-  /* Top bar */
-  header {
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    color: #fff;
-    padding: 22px 20px 56px;
-    border-radius: 0 0 28px 28px;
-  }
-  header .row { max-width: 480px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
-  header .muted { color: rgba(255,255,255,.8); }
-  header .ghost { color: #fff; background: rgba(255,255,255,.18); border-radius: 10px; }
-  .lift { margin-top: -40px; }
-
-  .section-title {
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: .06em;
-    color: var(--muted);
-    margin: 18px 4px 8px;
-    font-weight: 600;
-  }
-
-  /* Reminder rows */
-  .item {
+  /* ---------- Sign in ---------- */
+  #auth {
+    min-height: 100vh;
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--line);
+    justify-content: center;
+    padding: 24px 18px;
+  }
+  .auth-card { width: 100%; max-width: 400px; padding: 30px 24px 26px; text-align: center; }
+  .bell-badge {
+    width: 84px; height: 84px;
+    margin: 0 auto 14px;
+    border-radius: 28px;
+    background: linear-gradient(135deg, var(--violet), var(--pink));
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 14px 30px rgba(124, 92, 255, .35);
+    animation: wiggle 3.5s ease-in-out infinite;
+  }
+  .bell-badge svg { width: 42px; height: 42px; fill: #fff; }
+  @keyframes wiggle {
+    0%, 80%, 100% { transform: rotate(0); }
+    84% { transform: rotate(-8deg); }
+    88% { transform: rotate(7deg); }
+    92% { transform: rotate(-5deg); }
+    96% { transform: rotate(3deg); }
+  }
+  .auth-card .muted { margin: 8px 0 22px; }
+  .auth-card input { text-align: left; }
+  .hint-box {
+    margin-top: 6px;
+    background: #f4f1ff;
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--muted);
+    text-align: left;
+    line-height: 1.45;
+  }
+
+  /* ---------- App ---------- */
+  .top {
+    padding: 22px 16px 0;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .me { display: flex; align-items: center; gap: 12px; }
+  .avatar {
+    width: 48px; height: 48px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--amber), var(--pink));
+    color: #fff;
+    font-weight: 800;
+    font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 18px rgba(255, 111, 177, .3);
+  }
+  .greet { font-size: 13px; color: var(--muted); }
+  .stats { display: flex; gap: 10px; margin: 18px 0 16px; }
+  .stat {
+    flex: 1;
+    padding: 14px 12px;
+    border-radius: 20px;
+    background: #fff;
+    border: 1px solid var(--line);
+    text-align: center;
+  }
+  .stat b { display: block; font-size: 22px; letter-spacing: -.02em; }
+  .stat span { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .stat.violet b { color: var(--violet); }
+  .stat.mint b { color: var(--mint); }
+
+  .compose { padding: 18px; margin-bottom: 18px; }
+  .seg {
+    display: flex;
+    background: #efeaff;
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 12px;
+  }
+  .seg button {
+    flex: 1;
+    height: 38px;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .seg button.on { background: #fff; color: var(--violet); box-shadow: 0 2px 8px rgba(60, 40, 140, .1); }
+  .compose .btn { margin-top: 4px; }
+
+  .section {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 22px 4px 10px;
+  }
+  .section h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .pill {
+    font-size: 12px; font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #efeaff; color: var(--violet);
+  }
+
+  .list { padding: 6px 16px; }
+  .item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px dashed var(--line);
   }
   .item:last-child { border-bottom: none; }
   .check {
-    width: 28px; height: 28px;
-    border-radius: 50%;
-    border: 2px solid #c9c5f7;
+    width: 30px; height: 30px;
+    border-radius: 11px;
+    border: 2px solid #cfc6ff;
     background: #fff;
     color: #fff;
+    font-size: 16px;
+    font-weight: 800;
     flex-shrink: 0;
-    font-size: 15px;
-    font-weight: 700;
     padding: 0;
+    transition: all .2s;
   }
-  .check.on { background: var(--ok); border-color: var(--ok); }
+  .check.on { background: linear-gradient(135deg, var(--mint), #5ee6c3); border-color: transparent; }
   .grow { flex: 1; min-width: 0; }
-  .text { font-size: 16px; word-wrap: break-word; }
-  .text.struck { text-decoration: line-through; color: #a0a0b0; }
-  .meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
-  .empty { color: var(--muted); text-align: center; padding: 14px 0; font-size: 14px; }
+  .text { font-size: 16px; font-weight: 600; word-wrap: break-word; }
+  .text.struck { text-decoration: line-through; color: #aaa5c4; font-weight: 500; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag {
+    font-size: 12px; font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #f1eeff; color: #5b4bd6;
+  }
+  .tag.time { background: #fff4e0; color: #b7770b; }
+  .tag.for-me { background: #e3fbf4; color: #17806a; }
+  .empty { text-align: center; padding: 22px 8px 26px; }
+  .empty .big { font-size: 34px; margin-bottom: 6px; }
+  .empty p { margin: 0; color: var(--muted); font-size: 14px; }
 
-  /* Pop-up sheet */
+  .footer-note { text-align: center; margin: 18px 0 0; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed;
+    left: 50%; bottom: 24px;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink);
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0;
+    transition: all .3s;
+    pointer-events: none;
+    max-width: 90%;
+    z-index: 20;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- Pop-up sheet ---------- */
   .overlay {
     position: fixed; inset: 0;
-    background: rgba(20, 20, 40, .45);
+    background: rgba(27, 22, 56, .42);
+    backdrop-filter: blur(4px);
     display: none;
     align-items: flex-end;
     justify-content: center;
@@ -151,74 +279,104 @@
     background: #fff;
     width: 100%;
     max-width: 480px;
-    border-radius: 24px 24px 0 0;
-    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
-    animation: up .25s ease-out;
+    border-radius: 30px 30px 0 0;
+    padding: 26px 22px calc(26px + env(safe-area-inset-bottom));
+    animation: up .3s cubic-bezier(.2, .9, .3, 1.2);
+    text-align: center;
   }
-  @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
-  .sheet .title { font-size: 13px; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-  .pop-item { font-size: 18px; font-weight: 600; margin: 8px 0; }
-  .sheet .row { display: flex; gap: 10px; margin-top: 16px; }
-  .sheet .row button { flex: 1; height: 48px; font-size: 15px; font-weight: 600; }
-  .btn-soft { background: #efeefe; color: var(--accent); }
-  .btn-main { background: var(--accent); color: #fff; }
+  @keyframes up { from { transform: translateY(60px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sheet .ring {
+    width: 64px; height: 64px;
+    margin: 0 auto 12px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, var(--amber), var(--pink));
+    display: flex; align-items: center; justify-content: center;
+    animation: wiggle 1.2s ease-in-out infinite;
+  }
+  .sheet .ring svg { width: 30px; height: 30px; fill: #fff; }
+  .sheet .kicker { font-size: 12px; font-weight: 800; color: var(--violet); text-transform: uppercase; letter-spacing: .08em; }
+  .pop-item { font-size: 19px; font-weight: 700; margin: 10px 0 2px; }
+  .sheet .row { display: flex; gap: 10px; margin-top: 18px; }
+  .sheet .row button { flex: 1; height: 52px; border-radius: 16px; font-size: 15px; font-weight: 700; }
+  .btn-soft { background: #efeaff; color: var(--violet); }
+  .btn-main { background: linear-gradient(135deg, var(--mint), #5ee6c3); color: #fff; box-shadow: 0 8px 18px rgba(46, 196, 160, .3); }
 </style>
 </head>
 <body>
 
-<!-- Login / sign up -->
+<!-- Sign in -->
 <div id="auth">
-  <div class="card">
-    <div class="logo"></div>
+  <div class="auth-card glass">
+    <div class="bell-badge">
+      <svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11c0-3.07-1.64-5.64-4.5-6.32V4a2.5 2.5 0 0 0-5 0v.68C6.64 5.36 5 7.92 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>
+    </div>
     <h1>Our Reminders</h1>
-    <p class="muted">Type your name and a 4-digit PIN. New here? Tap <b>Create account</b>.</p>
-    <div style="height:14px"></div>
-    <input id="name" placeholder="Your name" autocomplete="username">
+    <p class="muted">Remember the little things, together.</p>
+
+    <input id="name" placeholder="Your name" autocomplete="username" autocapitalize="words">
     <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" autocomplete="current-password">
     <div id="authError" class="error"></div>
-    <button class="primary" id="loginBtn">Log in</button>
-    <button class="ghost wide" id="signupBtn">Create account</button>
+    <button class="btn" id="enterBtn">Continue</button>
+
+    <div class="hint-box">
+      <b>New name?</b> We create your account with this PIN.<br>
+      <b>Already have one?</b> Type your name and PIN to get in.
+    </div>
   </div>
 </div>
 
-<!-- Main app -->
+<!-- App -->
 <div id="app" class="hidden">
-  <header>
-    <div class="row">
-      <div>
-        <div class="muted small">Welcome back</div>
-        <h2 id="hiName"></h2>
+  <div class="top">
+    <div class="top-row">
+      <div class="me">
+        <div class="avatar" id="avatar">S</div>
+        <div>
+          <div class="greet">Hello there</div>
+          <h2 id="hiName"></h2>
+        </div>
       </div>
-      <button class="ghost" id="logoutBtn">Log out</button>
+      <button class="link" id="logoutBtn">Log out</button>
     </div>
-  </header>
 
-  <div class="wrap lift">
-    <div class="card">
-      <h3>New reminder</h3>
-      <input id="forName" placeholder="For whom? (leave empty for yourself)">
+    <div class="stats">
+      <div class="stat violet"><b id="statUp">0</b><span>Upcoming</span></div>
+      <div class="stat mint"><b id="statDone">0</b><span>Done</span></div>
+    </div>
+  </div>
+
+  <div class="wrap" style="padding-top:0">
+    <div class="compose glass">
+      <div class="seg" id="seg">
+        <button class="on" data-mode="me">For me</button>
+        <button data-mode="other">For someone</button>
+      </div>
+      <input id="forName" class="hidden" placeholder="Their name, e.g. Mom">
       <input id="text" placeholder="What should be remembered?">
       <input id="when" type="datetime-local">
-      <button class="primary" id="addBtn">Add reminder</button>
+      <button class="btn" id="addBtn">Add reminder</button>
       <div id="formError" class="error"></div>
-      <p class="muted small" style="margin:6px 0 0">To remind someone else, they must sign up once first.</p>
+      <p class="muted small" style="margin:4px 0 0">Someone else must sign up once before you can remind them.</p>
     </div>
 
-    <div class="section-title">Upcoming</div>
-    <div id="upcoming" class="card"></div>
+    <div class="section"><h3>Coming up</h3><span class="pill" id="upCount">0</span></div>
+    <div id="upcoming" class="glass list"></div>
 
-    <div class="section-title">Done</div>
-    <div id="done" class="card"></div>
+    <div class="section"><h3>Finished</h3><span class="pill" id="doneCount">0</span></div>
+    <div id="done" class="glass list"></div>
 
-    <button class="ghost wide" id="notifyBtn">Turn on phone notifications</button>
-    <p class="muted small" style="text-align:center">Pop-ups appear while this page is open.</p>
+    <div class="footer-note">
+      <button class="link" id="notifyBtn">Turn on phone notifications</button>
+      <p class="muted small" style="margin:4px 0 0">Pop-ups appear while this page is open.</p>
+    </div>
   </div>
 </div>
 
 <!-- Reminder pop-up -->
 <div id="popup" class="overlay">
   <div class="sheet">
-    <div class="title">Reminder</div>
+    <div class="ring"><svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11c0-3.07-1.64-5.64-4.5-6.32V4a2.5 2.5 0 0 0-5 0v.68C6.64 5.36 5 7.92 5 11v5l-2 2v1h18v-1l-2-2z"/></svg></div>
+    <div class="kicker">Reminder</div>
     <div id="popupList"></div>
     <div class="row">
       <button class="btn-soft" id="popupOk">Later</button>
@@ -227,21 +385,32 @@
   </div>
 </div>
 
+<div id="toast" class="toast"></div>
+
 <script>
   const $ = id => document.getElementById(id);
   let token = localStorage.getItem("token");
   let myName = localStorage.getItem("name");
   let reminders = [];
   let popupItems = [];
+  let mode = "me";
+
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
 
   async function api(path, options = {}) {
     const res = await fetch(path, {
       method: options.method || "GET",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + (token || "") },
       body: options.body ? JSON.stringify(options.body) : undefined
     });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401 && path !== "/api/login" && path !== "/api/signup") {
+    if (res.status === 401 && path !== "/api/enter") {
       logout();
       throw new Error("Please log in again.");
     }
@@ -249,21 +418,26 @@
     return data;
   }
 
-  // Account
-  async function auth(kind) {
+  // ---------- Sign in ----------
+  async function enter() {
     $("authError").textContent = "";
+    const name = $("name").value.trim();
+    const pin = $("pin").value.trim();
+    if (!name) { $("authError").textContent = "Type your name first."; $("name").focus(); return; }
+    if (!/^\d{4}$/.test(pin)) { $("authError").textContent = "PIN must be exactly 4 digits."; $("pin").focus(); return; }
+    $("enterBtn").disabled = true;
     try {
-      const data = await api("/api/" + kind, {
-        method: "POST",
-        body: { name: $("name").value, pin: $("pin").value }
-      });
+      const data = await api("/api/enter", { method: "POST", body: { name, pin } });
       token = data.token;
       myName = data.name;
       localStorage.setItem("token", token);
       localStorage.setItem("name", myName);
       showApp();
+      if (data.created) toast("Welcome, " + myName + "! Your account is ready.");
     } catch (e) {
       $("authError").textContent = e.message;
+    } finally {
+      $("enterBtn").disabled = false;
     }
   }
 
@@ -271,6 +445,7 @@
     $("auth").classList.add("hidden");
     $("app").classList.remove("hidden");
     $("hiName").textContent = myName;
+    $("avatar").textContent = myName.charAt(0).toUpperCase();
     load();
   }
 
@@ -287,16 +462,16 @@
     showAuth();
   }
 
-  // Reminders
+  // ---------- Reminders ----------
   function fmt(iso) {
     return new Date(iso).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   }
 
-  function whoLabel(r) {
+  function whoTag(r) {
     const me = (myName || "").toLowerCase();
-    if (r.fromName.toLowerCase() === r.forName.toLowerCase()) return "For yourself";
-    if (r.fromName.toLowerCase() === me) return "For " + r.forName;
-    return "From " + r.fromName;
+    if (r.fromName.toLowerCase() === r.forName.toLowerCase()) return { text: "For yourself", cls: "for-me" };
+    if (r.fromName.toLowerCase() === me) return { text: "For " + r.forName, cls: "" };
+    return { text: "From " + r.fromName, cls: "for-me" };
   }
 
   async function load() {
@@ -306,7 +481,7 @@
       render();
       checkDue();
     } catch (e) {
-      // keep the old list on screen if a refresh fails
+      // keep the old list if a refresh fails
     }
   }
 
@@ -325,17 +500,26 @@
     const text = document.createElement("div");
     text.className = "text" + (r.done ? " struck" : "");
     text.textContent = r.text;
+
     const meta = document.createElement("div");
     meta.className = "meta";
-    meta.textContent = whoLabel(r) + " · " + fmt(r.when);
+    const who = whoTag(r);
+    const w = document.createElement("span");
+    w.className = "tag " + who.cls;
+    w.textContent = who.text;
+    const t = document.createElement("span");
+    t.className = "tag time";
+    t.textContent = fmt(r.when);
+    meta.append(w, t);
     body.append(text, meta);
 
     row.append(check, body);
 
     if (r.canDelete) {
       const del = document.createElement("button");
-      del.className = "ghost danger small";
-      del.textContent = "Delete";
+      del.className = "link danger";
+      del.textContent = "✕";
+      del.title = "Delete";
       del.onclick = () => remove(r.id);
       row.append(del);
     }
@@ -347,7 +531,8 @@
     if (!list.length) {
       const e = document.createElement("div");
       e.className = "empty";
-      e.textContent = emptyText;
+      e.innerHTML = '<div class="big">🔔</div><p></p>';
+      e.querySelector("p").textContent = emptyText;
       container.appendChild(e);
       return;
     }
@@ -355,12 +540,12 @@
   }
 
   function render() {
-    const upcoming = reminders
-      .filter(r => !r.done)
-      .sort((a, b) => new Date(a.when) - new Date(b.when));
-    const done = reminders
-      .filter(r => r.done)
-      .sort((a, b) => new Date(b.when) - new Date(a.when));
+    const upcoming = reminders.filter(r => !r.done).sort((a, b) => new Date(a.when) - new Date(b.when));
+    const done = reminders.filter(r => r.done).sort((a, b) => new Date(b.when) - new Date(a.when));
+    $("statUp").textContent = upcoming.length;
+    $("statDone").textContent = done.length;
+    $("upCount").textContent = upcoming.length;
+    $("doneCount").textContent = done.length;
     fill($("upcoming"), upcoming, "Nothing coming up. Add one above.");
     fill($("done"), done, "Finished reminders show here.");
   }
@@ -370,7 +555,7 @@
       await api("/api/reminders/" + r.id, { method: "PUT", body: { done: !r.done } });
       load();
     } catch (e) {
-      alert(e.message);
+      toast(e.message);
     }
   }
 
@@ -380,37 +565,43 @@
       await api("/api/reminders/" + id, { method: "DELETE" });
       load();
     } catch (e) {
-      alert(e.message);
+      toast(e.message);
     }
   }
+
+  // Segmented control: For me / For someone
+  document.querySelectorAll("#seg button").forEach(btn => {
+    btn.onclick = () => {
+      mode = btn.dataset.mode;
+      document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b === btn));
+      $("forName").classList.toggle("hidden", mode === "me");
+      if (mode === "other") $("forName").focus();
+    };
+  });
 
   $("addBtn").onclick = async () => {
     $("formError").textContent = "";
     const text = $("text").value.trim();
     const when = $("when").value;
-    if (!text || !when) {
-      $("formError").textContent = "Type a reminder and pick a time.";
-      return;
-    }
+    const forName = mode === "other" ? $("forName").value.trim() : "";
+    if (mode === "other" && !forName) { $("formError").textContent = "Type the person's name."; return; }
+    if (!text || !when) { $("formError").textContent = "Type a reminder and pick a time."; return; }
     try {
       await api("/api/reminders", {
         method: "POST",
-        body: {
-          text,
-          forName: $("forName").value.trim(),
-          when: new Date(when).toISOString()
-        }
+        body: { text, forName, when: new Date(when).toISOString() }
       });
       $("text").value = "";
       $("when").value = "";
       $("forName").value = "";
+      toast("Reminder added");
       load();
     } catch (e) {
       $("formError").textContent = e.message;
     }
   };
 
-  // Pop-ups
+  // ---------- Pop-ups ----------
   function shownKey() {
     return "shown:" + (myName || "").toLowerCase();
   }
@@ -435,7 +626,7 @@
       d.textContent = r.text;
       const m = document.createElement("div");
       m.className = "muted small";
-      m.textContent = whoLabel(r);
+      m.textContent = whoTag(r).text;
       box.append(d, m);
     });
     $("popup").classList.add("open");
@@ -460,20 +651,19 @@
 
   $("notifyBtn").onclick = async () => {
     if (!("Notification" in window)) {
-      alert("Notifications are not supported in this browser.");
+      toast("Notifications are not supported in this browser.");
       return;
     }
     const result = await Notification.requestPermission();
-    alert(result === "granted" ? "Notifications are on." : "Notifications were not allowed.");
+    toast(result === "granted" ? "Notifications are on" : "Notifications were not allowed");
   };
 
-  // Login screen buttons
-  $("loginBtn").onclick = () => auth("login");
-  $("signupBtn").onclick = () => auth("signup");
-  $("pin").addEventListener("keydown", e => { if (e.key === "Enter") auth("login"); });
+  // ---------- Wiring ----------
+  $("enterBtn").onclick = enter;
+  $("name").addEventListener("keydown", e => { if (e.key === "Enter") $("pin").focus(); });
+  $("pin").addEventListener("keydown", e => { if (e.key === "Enter") enter(); });
   $("logoutBtn").onclick = logout;
 
-  // Start
   if (token && myName) showApp(); else showAuth();
   setInterval(load, 30000);
   setInterval(checkDue, 15000);
