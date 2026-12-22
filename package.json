@@ -1,13 +1,10 @@
 {
   "name": "reminder-app",
-  "version": "3.0.0",
+  "version": "1.0.0",
   "description": "A shared reminder page for family and friends",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
-  },
-  "dependencies": {
-    "pg": "^8.11.3"
   },
   "engines": {
     "node": ">=18"
